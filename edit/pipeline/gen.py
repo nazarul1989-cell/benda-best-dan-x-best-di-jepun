@@ -123,6 +123,13 @@ for i, (k, n, t, s) in enumerate(SECTIONS):
         nxt = ws(60.56)
     sec.append(dict(id=f"b{i}", kind=k, num=n, title=t, start=round(st - 0.05, 3), dur=round(nxt - st - 0.05, 3)))
 
+BEST0, BAD0, OUT0 = sec[0]["start"], ws(60.56) - 0.05, ws(101.12) - 0.05
+for c in clips:
+    if BEST0 - 0.01 <= c["start"] < BAD0:
+        c["look"] = "goodfood" if c["look"] == "food" else ("good" if c["look"] in ("day", "bright") else c["look"])
+    elif BAD0 <= c["start"] < OUT0:
+        c["look"] = "bad" if c["look"] in ("day", "bright") else c["look"]
+
 # ---------- captions ----------
 groups = []
 cur = []
@@ -174,6 +181,7 @@ sfx = []
 
 
 def fx(name, at, vol):
+    vol = round(vol * 0.85, 3)
     st = round(max(0.0, at + 1 / 30 - PEAK[name]), 3)
     sfx.append((name, st, vol))
 
@@ -188,7 +196,14 @@ fx("pop", ws(10.20) + 0.05, 0.6)
 # section badges
 for s_ in sec:
     fx("whoosh", s_["start"], 0.45)
-    fx("pop" if s_["kind"] == "best" else "error", s_["start"] + 0.12, 0.7 if s_["kind"] == "best" else 2.2)
+    if s_["kind"] == "best":
+        fx("pop", s_["start"] + 0.12, 0.7)
+        fx("chime", s_["start"] + 0.22, 0.85)        # positive ding as the check lands
+        fx("sparkle", s_["start"] + 0.25, 0.22)
+    else:
+        fx("impact-bass-1", s_["start"] + 0.05, 0.4)  # heavy hit
+        fx("error", s_["start"] + 0.15, 2.4)          # buzzer
+        fx("glitch-1", s_["start"] + 0.12, 0.3)      # glitch under the shake
 # specials
 fx("ping", ws(21.30) + 0.9, 0.9)               # 325 lands
 for t in (27.10, 27.80, 28.28):
@@ -246,6 +261,14 @@ video.clip{position:absolute;left:0;top:0;width:1080px;height:1920px;object-fit:
 #shade{z-index:5;background:linear-gradient(180deg,rgba(0,0,0,.55) 0%,rgba(0,0,0,0) 26%,rgba(0,0,0,0) 52%,rgba(0,0,0,.6) 78%,rgba(0,0,0,.25) 100%)}
 #flash{z-index:40;background:#fff;opacity:0}
 #redflash{z-index:40;background:#ff2a3c;opacity:0;mix-blend-mode:screen}
+#goodglow{z-index:7;background:radial-gradient(ellipse 75% 65% at 50% 50%,rgba(0,0,0,0) 50%,rgba(46,235,125,.55) 100%);mix-blend-mode:screen;opacity:0}
+#badglow{z-index:7;background:radial-gradient(ellipse 75% 65% at 50% 50%,rgba(0,0,0,0) 42%,rgba(150,0,18,.7) 100%);opacity:0}
+.spk{position:absolute;z-index:26;left:530px;top:330px;width:18px;height:18px;border-radius:50%;background:#7dffb2;box-shadow:0 0 18px #3ef08a;opacity:0}
+.ico{display:inline-block;width:72px;height:72px;margin-right:14px;border-radius:50%;vertical-align:middle;font-weight:900;font-size:46px;line-height:72px;text-align:center}
+.badge.best .ico{background:var(--good);color:#06110a;box-shadow:0 0 30px rgba(62,240,138,.8)}
+.badge.bad .ico{background:var(--bad);color:#fff;box-shadow:0 0 30px rgba(255,77,94,.8)}
+.badge.best .bt{color:#eafff2;text-shadow:0 0 26px rgba(62,240,138,.65),0 6px 26px rgba(0,0,0,.6)}
+.badge.bad .bt{color:#fff}
 #dim{z-index:6;background:rgba(5,7,10,.62);opacity:0}
 /* hook */
 #hook{z-index:20;position:absolute;left:0;top:330px;width:1080px;text-align:center}
@@ -303,6 +326,10 @@ for c in clips:
 
 A('<div id="shade" class="ov clip" data-start="0" data-duration="%s" data-track-index="1"></div>' % TOTAL)
 A('<div id="dim" class="ov clip" data-start="0" data-duration="%s" data-track-index="2"></div>' % TOTAL)
+A('<div id="goodglow" class="ov clip" data-start="0" data-duration="%s" data-track-index="2"></div>' % TOTAL)
+A('<div id="badglow" class="ov clip" data-start="0" data-duration="%s" data-track-index="2"></div>' % TOTAL)
+for k in range(12):
+    A(f'<div class="spk clip" id="spk{k}" data-start="0" data-duration="{TOTAL}" data-track-index="9"></div>')
 
 # hook text (frame 0)
 A(f'<div id="hook" class="clip" data-start="0" data-duration="{TITLE_T}" data-track-index="3"><span class="k1" id="hk1">Jepun tak seindah TikTok?</span><span class="k2" id="hk2">Sampai bergaduh!</span></div>')
@@ -326,7 +353,7 @@ for i in range(22):
 # badges
 for s_ in sec:
     label = ("BEST" if s_["kind"] == "best" else "TAK BEST") + f" #{s_['num']}"
-    A(f'<div class="badge {s_["kind"]} clip" id="{s_["id"]}" data-start="{s_["start"]}" data-duration="{s_["dur"]}" data-track-index="7"><span class="pill" id="{s_["id"]}p">{label}</span><span class="bt" id="{s_["id"]}t">{s_["title"]}</span></div>')
+    A(f'<div class="badge {s_["kind"]} clip" id="{s_["id"]}" data-start="{s_["start"]}" data-duration="{s_["dur"]}" data-track-index="7"><span class="ico" id="{s_["id"]}i">{"✓" if s_["kind"] == "best" else "✕"}</span><span class="pill" id="{s_["id"]}p">{label}</span><span class="bt" id="{s_["id"]}t">{s_["title"]}</span></div>')
 
 # --- specials ---
 def clipdiv(id_, st, en, top, inner, extra=""):
@@ -414,7 +441,24 @@ for (i, x, delay, dur, sc) in petals:
 # badges
 for s_ in sec:
     st, en = s_["start"], s_["start"] + s_["dur"]
-    J(f"flash({st},{0.55 if s_['kind']=='best' else 0.4});")
+    if s_["kind"] == "best":
+        J(f"flash({st},.5);")
+        J(f"tl.fromTo('#goodglow',{{opacity:0}},{{opacity:1,duration:.12}},{st});tl.to('#goodglow',{{opacity:.4,duration:.8,ease:'power2.out'}},{st+0.12});tl.to('#goodglow',{{opacity:0,duration:.25}},{en-0.25});")
+        J(f"tl.fromTo('#{s_['id']}i',{{opacity:0,scale:0,rotation:-120}},{{opacity:1,scale:1,rotation:0,duration:.45,ease:'back.out(3)'}},{st+0.08});")
+        J(f"tl.fromTo('#{s_['id']}t',{{scale:1}},{{scale:1.06,duration:.18,yoyo:true,repeat:1,ease:'sine.inOut'}},{st+0.45});")
+        for k in range(12):
+            a = 2 * math.pi * k / 12
+            r = 220 + (k % 3) * 60
+            J(f"tl.fromTo('#spk{k}',{{x:0,y:0,scale:1.2,opacity:1}},{{x:{int(r*math.cos(a))},y:{int(r*math.sin(a)*0.6)},scale:.2,opacity:0,duration:.7,ease:'power3.out'}},{st+0.2});")
+    else:
+        J(f"tl.fromTo('#redflash',{{opacity:0}},{{opacity:.5,duration:.04}},{st});tl.to('#redflash',{{opacity:0,duration:.3}},{st+0.04});")
+        J(f"tl.fromTo('#badglow',{{opacity:0}},{{opacity:1,duration:.1}},{st});tl.to('#badglow',{{opacity:.5,duration:.9,ease:'power2.out'}},{st+0.1});tl.to('#badglow',{{opacity:0,duration:.25}},{en-0.25});")
+        J(f"tl.fromTo('#{s_['id']}i',{{opacity:0,scale:2.6}},{{opacity:1,scale:1,duration:.22,ease:'expo.out'}},{st+0.06});tl.to('#{s_['id']}i',{{rotation:14,duration:.05,yoyo:true,repeat:5,ease:'none'}},{st+0.3});")
+        J(f"tl.to('#{s_['id']}',{{x:16,duration:.035,yoyo:true,repeat:7,ease:'none'}},{st+0.12});")
+        J(f"tl.set('#{s_['id']}t',{{textShadow:'-6px 0 rgba(255,0,60,.9),6px 0 rgba(0,220,255,.9)'}},{st+0.1});tl.set('#{s_['id']}t',{{textShadow:'4px 0 rgba(255,0,60,.9),-4px 0 rgba(0,220,255,.9)'}},{st+0.2});tl.set('#{s_['id']}t',{{textShadow:'0 6px 26px rgba(0,0,0,.6)'}},{st+0.36});")
+        vid = [c for c in clips if c["start"] <= st + 0.05 < c["start"] + c["dur"]]
+        if vid:
+            J(f"tl.to('#{vid[0]['id']}',{{x:22,y:-10,duration:.04,yoyo:true,repeat:7,ease:'none'}},{st+0.1});")
     J(f"tl.fromTo('#{s_['id']}p',{{opacity:0,scale:.3}},{{opacity:1,scale:1,duration:.3,ease:'back.out(2.6)'}},{st});")
     J(f"tl.fromTo('#{s_['id']}t',{{opacity:0,y:50}},{{opacity:1,y:0,duration:.35,ease:'power3.out'}},{st+0.1});")
     J(f"bob('#{s_['id']}p',{st+0.35},{en-0.2},5,2.2,0);")
